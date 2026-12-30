@@ -4,7 +4,7 @@ using AssetTrackingSystem.Models;
 
 namespace AssetTrackingSystem.UI;
 
-// Reads and validates user input; prints colored messages
+// Reads and validates user input; error messages are printed with ConsoleMessages
 public static class InputHelper
 {
     private const string DateFormat = "yyyy-MM-dd";
@@ -28,7 +28,7 @@ public static class InputHelper
                 return userInput.Trim();
             }
 
-            ShowError(emptyInputMessage);
+            ConsoleMessages.ShowError(emptyInputMessage);
         }
     }
 
@@ -53,7 +53,7 @@ public static class InputHelper
             {
                 return price;
             }
-            ShowError(invalidPriceMessage);
+            ConsoleMessages.ShowError(invalidPriceMessage);
         }
     }
 
@@ -78,7 +78,7 @@ public static class InputHelper
             {
                 return date;
             }
-            ShowError(invalidDateMessage);
+            ConsoleMessages.ShowError(invalidDateMessage);
         }
     }
 
@@ -92,7 +92,7 @@ public static class InputHelper
             {
                 return number;
             }
-            ShowError(invalidNumberMessage);
+            ConsoleMessages.ShowError(invalidNumberMessage);
         }
     }
 
@@ -106,7 +106,7 @@ public static class InputHelper
             {
                 return id;
             }
-            ShowError(invalidIdMessage);
+            ConsoleMessages.ShowError(invalidIdMessage);
         }
     }
 
@@ -124,23 +124,7 @@ public static class InputHelper
             {
                 return false;
             }
-            ShowError(invalidAnswerMessage);
+            ConsoleMessages.ShowError(invalidAnswerMessage);
         }
-    }
-
-    // Colored messages: red = error, green = success, magenta = info, yellow = warning
-    public static void ShowError(string message) => WriteInColor(message, ConsoleColor.Red);
-
-    public static void ShowSuccess(string message) => WriteInColor(message, ConsoleColor.Green);
-
-    public static void ShowInfo(string message) => WriteInColor(message, ConsoleColor.Magenta);
-
-    public static void ShowWarning(string message) => WriteInColor(message, ConsoleColor.Yellow);
-
-    private static void WriteInColor(string message, ConsoleColor color)
-    {
-        Console.ForegroundColor = color;
-        Console.WriteLine(message);
-        Console.ResetColor();
     }
 }

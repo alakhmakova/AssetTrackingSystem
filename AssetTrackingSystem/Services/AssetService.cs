@@ -2,13 +2,20 @@ using AssetTrackingSystem.Models;
 using AssetTrackingSystem.Exceptions;
 namespace AssetTrackingSystem.Services;
 
-// Holds the asset list in memory and works with it: add, sort, search, find and remove.
+// Holds the asset list in memory and works with it: add, sort, search, find, remove and local price.
 // Does not print anything; errors are reported with exceptions.
 public class AssetService
 {
     private readonly List<Asset> _assets = new();
     // Next id to give out; ids are never reused, even after a delete
     private int _nextId = 1;
+    // null when the exchange rates could not be loaded: local prices are then not available
+    private readonly CurrencyConverter? _converter;
+
+    public AssetService(CurrencyConverter? converter = null)
+    {
+        _converter = converter;
+    }
 
     // true if the list has at least one asset
     public bool HasAssets => _assets.Count > 0;
@@ -77,6 +84,21 @@ public class AssetService
     public void RemoveAssetById(int id)
     {
         _assets.Remove(GetAssetById(id));
+    }
+
+    // Price in the currency of the asset's office, or null if the exchange rates are not available.
+    // Throws ArgumentNullException if asset is null; CurrencyRateNotFoundException if the office currency has no rate
+    public decimal? GetLocalPrice(Asset asset)
+    {
+        if (asset is null)
+        {
+            throw new ArgumentNullException(nameof(asset));
+        }
+        if (_converter == null)
+        {
+            return null;
+        }
+        return _converter.Convert(asset.PriceUsd, Currency.USD, asset.Office.Currency);
     }
 
     // Packs what is in memory (the asset list and _nextId) into an AssetData object and returns it.
