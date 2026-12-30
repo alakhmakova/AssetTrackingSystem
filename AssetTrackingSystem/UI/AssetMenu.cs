@@ -37,7 +37,7 @@ public class AssetMenu
                     int type = InputHelper.ReadNumberInRange("Type (1-Computer, 2-Mobile phone): ", 1, 2, "Type can't be empty", "Please enter 1 or 2");
                     string brand = InputHelper.ReadTextOrCancel("Enter Brand: ", "Brand can't be empty");
                     string model = InputHelper.ReadTextOrCancel("Enter Model: ", "Model can't be empty");
-                    DateTime purchaseDate = InputHelper.ReadDate("Enter Purchase Date (yyyy-MM-dd): ", "Purchase date can't be empty", "Date must be in the format yyyy-MM-dd and can't be in the future");
+                    DateTime purchaseDate = InputHelper.ReadDate($"Enter Purchase Date ({InputHelper.DateFormat}): ", "Purchase date can't be empty", $"Date must be in the format {InputHelper.DateFormat} and can't be in the future");
                     decimal priceUsd = InputHelper.ReadPrice("Enter Price in USD: ", "Price can't be empty", "Price must be greater than 0 with at most 2 decimals");
                     Office office = ReadOffice();
 

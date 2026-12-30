@@ -7,7 +7,8 @@ namespace AssetTrackingSystem.UI;
 // Reads and validates user input; error messages are printed with ConsoleMessages
 public static class InputHelper
 {
-    private const string DateFormat = "yyyy-MM-dd";
+    // The one date format of the app: used for input, prompts and the table
+    public const string DateFormat = "yyyy-MM-dd";
 
     // Ask until the user enters non-empty text
     public static string ReadText(string prompt, string emptyInputMessage)
@@ -66,7 +67,7 @@ public static class InputHelper
         return decimal.TryParse(normalized, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out price);
     }
 
-    // Ask until the date has the format yyyy-MM-dd and is not in the future (Asset.IsValidDate)
+    // Ask until the date has the format DateFormat and is not in the future (Asset.IsValidDate)
     //https://learn.microsoft.com/en-us/dotnet/api/system.datetime.tryparseexact?view=net-10.0#system-datetime-tryparseexact(system-string-system-string-system-iformatprovider-system-globalization-datetimestyles-system-datetime@)
     public static DateTime ReadDate(string prompt, string emptyInputMessage, string invalidDateMessage)
     {

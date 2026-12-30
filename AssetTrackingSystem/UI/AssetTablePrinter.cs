@@ -62,7 +62,7 @@ public class AssetTablePrinter
             asset.Brand,
             asset.Model,
             asset.Office.Name,
-            asset.PurchaseDate.ToString("yyyy-MM-dd"),
+            asset.PurchaseDate.ToString(InputHelper.DateFormat),
             asset.PriceUsd.ToString("0.00"),
             FormatLocalPrice(asset),
         };
