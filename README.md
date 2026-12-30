@@ -65,6 +65,7 @@ The status is always calculated from today's date and is never stored, so the sa
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - An internet connection for the exchange rates (optional: without it, local prices show `N/A`)
+- [SQL Server](https://www.microsoft.com/en-us/sql-server/sql-server-downloads) (the Developer edition is free) – needed for the database (see [Preparing the database connection](#preparing-the-database-connection))
 
 ### Installation
 
@@ -73,6 +74,38 @@ git clone https://github.com/alakhmakova/AssetTrackingSystem.git
 cd AssetTrackingSystem/AssetTrackingSystem
 dotnet run
 ```
+
+### Preparing the database connection
+
+The app is being moved from the JSON file to a SQL Server database with Entity Framework Core (EF Core). The first step was to add the packages and the EF Core command-line tool. The database itself is not connected yet.
+
+All packages use version **10.0.16**, because the project targets **.NET 10**. Without `--version`, `dotnet add package` installs the newest version (11.x), which is made for .NET 11.
+
+Run these commands one by one in the project folder `AssetTrackingSystem/AssetTrackingSystem` (where `AssetTrackingSystem.csproj` is):
+
+1. EF Core with the SQL Server provider (turns C# queries into SQL for SQL Server):
+   ```bash
+   dotnet add package Microsoft.EntityFrameworkCore.SqlServer --version 10.0.16
+   ```
+2. EF Core design-time tools (needed to create migrations):
+   ```bash
+   dotnet add package Microsoft.EntityFrameworkCore.Design --version 10.0.16
+   ```
+3. Reading settings (the connection string) from `appsettings.json`:
+   ```bash
+   dotnet add package Microsoft.Extensions.Configuration.Json --version 10.0.16
+   ```
+4. The `dotnet ef` command-line tool for migrations, installed once per computer. If a newer version is already installed, remove it first with `dotnet tool uninstall --global dotnet-ef`:
+   ```bash
+   dotnet tool install --global dotnet-ef --version 10.0.16
+   ```
+5. Check the tool version and that the project builds:
+   ```bash
+   dotnet ef --version
+   dotnet build
+   ```
+
+After step 3, `AssetTrackingSystem.csproj` contains the three `PackageReference` lines, so after cloning the repository a simple `dotnet build` restores them. Only the `dotnet-ef` tool (step 4) has to be installed by hand.
 
 ### Where the data file is
 
