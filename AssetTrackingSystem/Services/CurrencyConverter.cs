@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Xml;
 namespace AssetTrackingSystem.Services;
 
+// Converts prices between currencies with exchange rates from the European Central Bank (ECB)
 public class CurrencyConverter
 {
     private const string RatesUrl = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"; // Exchange rate XML document
@@ -14,6 +15,7 @@ public class CurrencyConverter
         _rates = rates;
     }
 
+    // Rate for 1 EUR; EUR itself is always 1. Throws CurrencyRateNotFoundException if the rate is missing
     private decimal GetRate(Currency currency)
     {
         if (currency == Currency.EUR)
@@ -29,6 +31,7 @@ public class CurrencyConverter
         return rate.RateFromEur;
     }
 
+    // All ECB rates are against EUR, so convert through EUR: amount / rate(from) * rate(to)
     public decimal Convert(decimal amount, Currency from, Currency to)
     {
         if (from == to)
@@ -38,6 +41,8 @@ public class CurrencyConverter
         return amount / GetRate(from) * GetRate(to);
     }
 
+    // Downloads today's rates from the ECB. Throws an exception if there is no internet connection.
+    // InvariantCulture: the ECB uses a dot ("10.95"), which must also work on computers with a comma as decimal separator
     public static List<CurrencyRate> FetchRates()
     {
         List<CurrencyRate> rates = new();

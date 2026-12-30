@@ -5,6 +5,7 @@ using AssetTrackingSystem.Models;
 
 namespace AssetTrackingSystem.Services;
 
+// Saves the assets to a JSON file and loads them back; turns file errors into DataFileException
 public class AssetFileStorage
 {
     private readonly string _filePath;
@@ -27,7 +28,7 @@ public class AssetFileStorage
         catch (IOException e) { throw new DataFileException("Could not save assets.", e); }
         catch (UnauthorizedAccessException e) { throw new DataFileException("Could not save assets. Access denied.", e); }
     }
-    // Read products and next id from the file (deserialization)
+    // Read assets and next id from the file (deserialization)
     public AssetData Load()
     {
         try

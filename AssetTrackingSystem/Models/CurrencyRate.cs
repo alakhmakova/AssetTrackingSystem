@@ -1,6 +1,7 @@
 using AssetTrackingSystem.Exceptions;
 namespace AssetTrackingSystem.Models;
 
+// One exchange rate from the ECB: how many units of the currency you get for 1 EUR
 public class CurrencyRate
 {
     public CurrencyRate(string currencyCode, decimal rateFromEur)

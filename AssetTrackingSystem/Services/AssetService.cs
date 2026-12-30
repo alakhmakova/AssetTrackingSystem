@@ -2,6 +2,8 @@ using AssetTrackingSystem.Models;
 using AssetTrackingSystem.Exceptions;
 namespace AssetTrackingSystem.Services;
 
+// Holds the asset list in memory and works with it: add, sort, search, find and remove.
+// Does not print anything; errors are reported with exceptions.
 public class AssetService
 {
     private readonly List<Asset> _assets = new();
@@ -10,8 +12,8 @@ public class AssetService
 
     // true if the list has at least one asset
     public bool HasAssets => _assets.Count > 0;
-    // Give the asset the next id and add it to the list
 
+    // Give the asset the next id and add it to the list; throws ArgumentNullException if asset is null
     public void AddAsset(Asset asset)
     {
         if (asset is null)
@@ -85,6 +87,7 @@ public class AssetService
     }
 
     // Unpacks a ready AssetData back into memory: replaces the asset list and sets _nextId.
+    // Throws ArgumentNullException if data is null
     public void LoadData(AssetData data)
     {
         if (data is null)

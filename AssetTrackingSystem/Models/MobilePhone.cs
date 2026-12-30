@@ -1,5 +1,6 @@
 namespace AssetTrackingSystem.Models;
 
+// A mobile phone asset; all data and validation come from Asset
 public class MobilePhone : Asset
 {
     public MobilePhone(string brand, string model, DateTime purchaseDate, decimal priceUsd, Office office)

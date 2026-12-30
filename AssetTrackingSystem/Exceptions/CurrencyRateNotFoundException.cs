@@ -1,5 +1,6 @@
 namespace AssetTrackingSystem.Exceptions;
 
+// Thrown when there is no exchange rate for a currency
 public class CurrencyRateNotFoundException : Exception
 {
     public CurrencyRateNotFoundException()

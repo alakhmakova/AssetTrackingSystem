@@ -1,5 +1,6 @@
 namespace AssetTrackingSystem.Exceptions;
 
+// Thrown when data is invalid (empty brand, future date, wrong price, empty search text...)
 public class ValidationException : Exception
 {
     public ValidationException()

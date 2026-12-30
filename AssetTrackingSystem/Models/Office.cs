@@ -1,6 +1,7 @@
 using AssetTrackingSystem.Exceptions;
 namespace AssetTrackingSystem.Models;
 
+// A company office: country name and the currency of its local prices
 public class Office
 {
     public Office(string name, Currency currency)
