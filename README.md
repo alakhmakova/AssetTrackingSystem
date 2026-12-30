@@ -9,8 +9,12 @@ The app is built for a company that needs to know what equipment each office has
 The code is split into layers, so that each class has one job:
 
 - **Models** – `Asset` is an abstract class with the data that every asset has (id, brand, model, purchase date, price in USD, office) and validates it in its constructor. `Computer` and `MobilePhone` inherit from it. `Office` holds an office name and its currency. `AssetData` is what is saved to the file: the assets and the next free id. `CurrencyRate` is one exchange rate from the bank.
-- **Services** – `AssetService` stores the asset list and does the work on it: adding (with a new id), finding by id, removing, sorting and searching. `AssetFileStorage` saves the list to a JSON file and loads it back. `CurrencyConverter` downloads exchange rates and converts prices. None of them writes to the console.
-- **UI** – `ConsoleUI` shows the menu and the tables, colors the rows and catches errors; `InputHelper` reads and validates user input and prints colored messages.
+- **Services** – `AssetService` stores the asset list and does the work on it: adding (with a new id), finding by id, removing, sorting, searching and calculating the local price. `AssetFileStorage` saves the list to a JSON file and loads it back. `CurrencyConverter` converts prices with the exchange rates it is given. None of them writes to the console.
+- **Data** – `EcbRateLoader` downloads today's exchange rates from the European Central Bank.
+- **UI** – `ConsoleUI` shows the main menu and loads and saves the file; `AssetMenu` runs the asset menu items (add, list, search, remove); `AssetTablePrinter` prints assets as a table with colored rows; `InputHelper` reads and validates user input; `ConsoleMessages` prints colored messages and headers.
+- **Program.cs** – creates all objects and passes each class what it needs through its constructor.
+
+How the project follows Microsoft's architectural principles is described in [Architecture principles](#architecture-principles).
 - **Exceptions** – custom exceptions (`ValidationException`, `AssetNotFoundException`, `UserCancelledException`, `InputClosedException`, `DataFileException`, `CurrencyRateNotFoundException`) carry error messages from the logic to the UI.
 
 ### Features
@@ -212,18 +216,62 @@ Closes the application.
 - `PriceUsd` and `Office` (with its currency) are facts about the asset. They never change, so they are stored.
 - The exchange rate changes every day. A local price saved yesterday would already be wrong today.
 
-So the app stores the facts and calculates the local price from them when it is needed: `CurrencyConverter.Convert(asset.PriceUsd, Currency.USD, asset.Office.Currency)`. This also keeps `Asset` independent from the internet: if the rates can't be downloaded, assets still load, save and display, and only the Local Price column shows `N/A`.
+So the app stores the facts and calculates the local price from them when it is needed: `AssetService.GetLocalPrice(asset)` converts `asset.PriceUsd` from USD to the currency of `asset.Office`, and `AssetTablePrinter` only formats the result. This also keeps `Asset` independent from the internet: if the rates can't be downloaded, assets still load, save and display, and only the Local Price column shows `N/A`.
 
 The same idea is used for the end of life: `EndOfLife` and the row color are calculated from the purchase date and today's date, and are not stored (`[JsonIgnore]`).
 
 The exchange rates come from the [European Central Bank](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml). The bank gives every rate against the euro, so a price is converted through EUR: `amount / rate(from) * rate(to)`.
+
+## Architecture principles
+
+### Why this section
+
+After the first version of the project, my teacher's feedback was that it needed better **separation of concerns**. To understand what exactly to improve, I read Microsoft's article [Architectural principles](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/architectural-principles) and checked the project against every principle in it. This section describes what I changed and how each principle is applied now, or how it will be applied when the JSON file is replaced by a database (Entity Framework Core) in the next part of the assignment.
+
+### What was changed
+
+Before the refactoring, `ConsoleUI` did almost everything: the main menu, every asset scenario, drawing the table, calculating the local price and loading and saving the file. It also created its own `AssetService` and `AssetFileStorage` and downloaded the exchange rates in its constructor. `CurrencyConverter` both downloaded the rates and converted prices, and `InputHelper` both read input and printed colored messages.
+
+To increase separation of concerns and apply the single responsibility principle, the work was split like this:
+
+| Class | Its one job |
+|---|---|
+| `Program.cs` | Creates all objects and connects them |
+| `UI/ConsoleUI` | Main menu; loads and saves the file |
+| `UI/AssetMenu` | Asset menu items: add, list, search, remove |
+| `UI/AssetTablePrinter` | Prints assets as a table with colored rows |
+| `UI/InputHelper` | Reads and validates user input |
+| `UI/ConsoleMessages` | Prints colored messages and headers |
+| `Services/AssetService` | Works with the assets, including the local price |
+| `Services/CurrencyConverter` | Converts prices with the given rates |
+| `Data/EcbRateLoader` | Downloads exchange rates from the European Central Bank |
+
+The app works exactly as before; only the responsibilities of the classes changed.
+
+### The principles one by one
+
+**Separation of concerns** – *applied.* The code is split by the kind of work: `Models` (data and rules), `Services` (work with the assets), `Data` (getting data from outside) and `UI` (console). Services never write to the console, and the UI talks only to services. *With the database:* the `Data` layer will get the `DbContext` and an `AssetRepository` that does only database work (queries, add, remove, save). `AssetService` will keep the rules and call the repository, and the UI will still call only the service: UI → Service → Repository → DbContext. The layers are folders inside one project, which is enough for an application of this size.
+
+**Encapsulation** – *applied.* Fields such as `_assets`, `_nextId` and `_converter` are private. Models have read-only properties and check their data in the constructor (`Asset`, `Office`, `CurrencyRate`), so an object is never in an invalid state. `AssetService` returns copies of its list (`ToList()`), so nobody can add an asset without going through `AddAsset`. The `Asset` constructor is `protected`, so only subclasses can call it. *With the database:* `Id` will change from `internal set` to `private set`, because the database will assign it. Asset data will be changed only through an `Update(...)` method that validates the new values, not through public setters. The UI and the services will never see the `DbContext`, only repository methods.
+
+**Dependency inversion** – *not applied yet.* There are no interfaces in the project yet, so every class depends on a concrete class. *With the database:* an `IAssetRepository` interface will be declared next to `AssetService`, and `Data/AssetRepository` will implement it with EF Core. `AssetService` will depend only on the interface and will know nothing about EF Core. `Program.cs` will pass the real repository, and the service tests will use a simple fake repository, so they will not need a database. Interfaces are not planned for the UI classes, because they will never have a second implementation.
+
+**Explicit dependencies** – *applied.* Every class asks for what it needs in its constructor, and `Program.cs` creates and passes everything: for example `new ConsoleUI(service, storage, assetMenu)`. Before the refactoring, `new ConsoleUI()` looked as if it needed nothing, but secretly downloaded the exchange rates and created the file storage. `Asset.GetStatus(DateTime today)` asks for today's date as a parameter, which is why the tests can use any date. `AssetService(CurrencyConverter? converter = null)` shows that the converter is optional. *With the database:* `AssetRepository` will receive the database options (with the connection string from `appsettings.json`) from `Program.cs` instead of reading them itself, and `EcbRateLoader` will receive the address of the rates from the configuration file.
+
+**Single responsibility** – *applied, with three exceptions that the database step will remove.* Each class in the table above has one reason to change. Still mixed today: `ConsoleUI` runs the menu and also loads and saves the file; `AssetService` holds the rules and also keeps the assets in memory; `Asset` holds the data and rules and also the JSON attributes of the file format. *With the database:* storage moves to the repository, the table setup moves to separate configuration classes, and `ConsoleUI` no longer loads and saves, because every change is written to the database at once. New features such as reports and export will be added as new classes (for example a report service and one exporter per file format) instead of growing the existing ones.
+
+**Don't repeat yourself (DRY)** – *applied.* Each rule has one place: the price and date rules live in `Asset.IsValidPrice` and `Asset.IsValidDate` and are used both by `InputHelper` and by the `Asset` constructor; the 3-year lifespan and the 3- and 6-month color limits are written once, in `EndOfLife` and `GetStatus`; cancelling with `Q` is checked only in `InputHelper.ReadTextOrCancel`; the date format is one constant, `InputHelper.DateFormat`, used for input, prompts and the table. Code that only looks similar was left as it is on purpose (the "repeat until `Q`" loops in the asset menu, identical message texts), because it is not the same rule.
+
+**Persistence ignorance** – *partly applied.* The models do not inherit from a storage class and do not save themselves: saving is done by `AssetFileStorage`. The exception is the JSON attributes on `Asset` (`[JsonPolymorphic]`, `[JsonDerivedType]`, `[JsonInclude]`, `[JsonIgnore]`), which exist only for the file. *With the database:* the JSON attributes are removed together with the file storage. The database mapping (string lengths, decimal precision, the unique serial number, the link to the office) will be written in separate configuration classes in `Data/` with the EF Core Fluent API, not as attributes on the models. The only compromise is a `protected` parameterless constructor on `Asset`, which EF Core needs to load assets with their office.
+
+**Bounded contexts** – *applied.* The whole application is one bounded context, asset tracking, with its own data store that no other application uses. *With the database:* the app will have its own database, not shared with other applications. Employees and maintenance from Level 5 belong to the same context, because they are about the same task.
 
 ## Project structure
 
 ```
 AssetTrackingSystem/                       ← repository root, AssetTrackingSystem.slnx
 ├── AssetTrackingSystem/                   ← console application
-│   ├── Program.cs                         ← entry point: starts ConsoleUI
+│   ├── Program.cs                         ← entry point: creates all objects and starts ConsoleUI
 │   ├── assets.json                        ← saved assets
 │   ├── Models/
 │   │   ├── Asset.cs                       ← abstract base class: common data, validation, end-of-life status
@@ -242,12 +290,17 @@ AssetTrackingSystem/                       ← repository root, AssetTrackingSys
 │   │   ├── DataFileException.cs           ← data file can't be read or written
 │   │   └── CurrencyRateNotFoundException.cs ← no exchange rate for a currency
 │   ├── Services/
-│   │   ├── AssetService.cs                ← holds the asset list and works with it
+│   │   ├── AssetService.cs                ← holds the asset list and works with it, local price
 │   │   ├── AssetFileStorage.cs            ← saves and loads assets (JSON)
-│   │   └── CurrencyConverter.cs           ← downloads ECB rates and converts prices
+│   │   └── CurrencyConverter.cs           ← converts prices with the given rates
+│   ├── Data/
+│   │   └── EcbRateLoader.cs               ← downloads today's exchange rates from the ECB
 │   └── UI/
-│       ├── ConsoleUI.cs                   ← menu, tables, row colors, error handling
-│       └── InputHelper.cs                 ← reads and validates input, colored messages
+│       ├── ConsoleUI.cs                   ← main menu, loads and saves the file
+│       ├── AssetMenu.cs                   ← asset menu items: add, list, search, remove
+│       ├── AssetTablePrinter.cs           ← table with colored rows
+│       ├── InputHelper.cs                 ← reads and validates input
+│       └── ConsoleMessages.cs             ← colored messages and headers
 └── AssetTrackingSystem.Tests/             ← xUnit tests
     ├── AssetTests.cs
     ├── OfficeTests.cs
@@ -272,8 +325,8 @@ AssetTrackingSystem/                       ← repository root, AssetTrackingSys
 
 ### Out of test scope (on purpose)
 
-- **`ConsoleUI` and the console part of `InputHelper`** – they only read from and write to the console. They were tested by hand. The price parsing (`TryParsePrice`) is a separate method and is tested.
-- **`CurrencyConverter.FetchRates`** – it downloads live data from the bank, so the result depends on the internet and changes every day. The conversion logic is tested with fake rates instead.
+- **`ConsoleUI`, `AssetMenu`, `AssetTablePrinter`, `ConsoleMessages` and the console part of `InputHelper`** – they only read from and write to the console. They were tested by hand. The price parsing (`TryParsePrice`) is a separate method and is tested.
+- **`EcbRateLoader.LoadRates`** – it downloads live data from the bank, so the result depends on the internet and changes every day. The conversion logic is tested with fake rates instead.
 
 ### Not written yet
 
